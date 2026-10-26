@@ -2,6 +2,10 @@
   "id" : "66aedc31-1e72-41cc-a249-16c19bf9895f",
   "targets" : [
     {
+      "id" : "462d40b8-39b9-45fd-b7be-e43a7852539c",
+      "name" : "Maqr"
+    },
+    {
       "id" : "2EE25987-5FFD-4978-BFDB-0C6C52C23AB1",
       "name" : "Smartz"
     }

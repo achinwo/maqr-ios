@@ -28,6 +28,8 @@ struct ExperienceDesignerView: View {
         case remix(uuid: String)
         /// One of your own, which saving updates.
         case edit(uuid: String)
+        /// A template, already chosen.
+        case template(code: String)
     }
 
     let host: ExperienceDesignerHost
@@ -50,33 +52,42 @@ struct ExperienceDesignerView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let draft {
-                    DesignerEditor(draft: draft, host: host, onSaved: onSaved)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                } else if isLoading {
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let loadFailure {
-                    ContentUnavailableView {
-                        Label("Couldn't open this", systemImage: "exclamationmark.triangle")
-                    } description: {
-                        Text(loadFailure)
-                    } actions: {
-                        Button("Try again") { Task { await open() } }.buttonStyle(.borderedProminent)
-                    }
-                } else {
-                    TemplatePicker(host: host) { template in Task { await start(template) } }
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                }
+        Group {
+            if let draft {
+                // Its own navigation stack, beside the canvas rather than
+                // around it.
+                DesignerEditor(draft: draft, host: host, onSaved: onSaved, close: { dismiss() })
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                NavigationStack { opening }
             }
         }
         .tint(.maqrAccent)
         .task { await open() }
+    }
+
+    /// What shows before there is a draft: the templates, or why it couldn't open.
+    private var opening: some View {
+        Group {
+            if isLoading {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let loadFailure {
+                ContentUnavailableView {
+                    Label("Couldn't open this", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(loadFailure)
+                } actions: {
+                    Button("Try again") { Task { await open() } }.buttonStyle(.borderedProminent)
+                }
+            } else {
+                TemplatePicker(host: host) { template in Task { await start(template) } }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close", systemImage: "xmark") { dismiss() }
+            }
+        }
     }
 
     private func open() async {
@@ -84,6 +95,11 @@ struct ExperienceDesignerView: View {
         let uuid: String
         switch seed {
         case .new: return
+        case .template(let code):
+            isLoading = true
+            let template = (try? await host.templates())?.first { $0.code == code }
+            await start(template ?? TemplateSummary(code: code, name: code))
+            return
         case .remix(let id), .edit(let id): uuid = id
         }
         isLoading = true
@@ -140,6 +156,7 @@ private struct DesignerEditor: View {
     @Bindable var draft: CompositionDraft
     let host: ExperienceDesignerHost
     let onSaved: (String) -> Void
+    let close: () -> Void
 
     @State private var step: DesignerStep = .welcome
     @State private var isForward = true
@@ -162,6 +179,76 @@ private struct DesignerEditor: View {
     private var stepIndex: Int { steps.firstIndex(of: step) ?? 0 }
 
     var body: some View {
+        studio
+            .sheet(isPresented: $isPreviewing) { preview }
+            .sheet(isPresented: $isAdding) { library }
+            .disabled(isSaving)
+            .overlay { if isSaving { savingBadge } }
+            .animation(.snappy, value: isSaving)
+            .animation(.snappy, value: message)
+            .animation(.smooth, value: isStudio)
+            .sensoryFeedback(.selection, trigger: step)
+            .sensoryFeedback(.success, trigger: saves)
+            .sensoryFeedback(.warning, trigger: refusals)
+            .onChange(of: steps) { _, steps in
+                if !steps.contains(step) { step = .sections }
+            }
+            // Opening iPhone Duo with the page over everything: the page
+            // moves into the left half of the book instead.
+            .onChange(of: isStudio) { _, isStudio in
+                if isStudio { isPreviewing = false }
+            }
+            #if DEBUG
+            .onAppear {
+                // `-maqrDesignerStep 7`: open on the seventh step (MaqrApp.swift).
+                let index = UserDefaults.standard.integer(forKey: "maqrDesignerStep") - 1
+                if steps.indices.contains(index) { step = steps[index] }
+            }
+            #endif
+    }
+
+    // MARK: Studio
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Room for the page beside the form: the inner display of iPhone Duo,
+    /// open or folded. The outer display, and other iPhones, show the form
+    /// alone with the page a tap away.
+    private var isStudio: Bool { horizontalSizeClass == .regular && verticalSizeClass == .regular }
+
+    @ViewBuilder private var studio: some View {
+        if isStudio {
+            if #available(iOS 27.1, *) {
+                DockedStudio(canvas: canvas, inspector: navigator)
+            } else {
+                HStack(spacing: 0) {
+                    canvas
+                    Divider().ignoresSafeArea()
+                    navigator
+                }
+            }
+        } else {
+            navigator
+        }
+    }
+
+    /// The form in the designer's navigation stack, with its bars. The canvas
+    /// stays outside it: the page draws its own navigation stack, and one
+    /// nested in this would push its pages here, over the designer.
+    private var navigator: some View {
+        NavigationStack {
+            inspector
+                .navigationTitle(draft.value("identity.title").text.isEmpty ? String(localized: "New experience") : draft.value("identity.title").text)
+                .navigationBarTitleDisplayMode(.inline)
+                .modifier(DesignerToolbar(
+                    step: step, stepIndex: stepIndex, steps: steps, isNew: draft.uuid.isEmpty, title: shortTitle,
+                    go: go, save: save, close: close, preview: { isPreviewing = true }, add: { isAdding = true }))
+        }
+    }
+
+    /// The step's form, under the rail of every step.
+    private var inspector: some View {
         Form { content }
             .scrollDismissesKeyboard(.interactively)
             // A fresh form per step, sliding the way the author is going.
@@ -169,33 +256,45 @@ private struct DesignerEditor: View {
             .transition(.asymmetric(
                 insertion: .move(edge: isForward ? .trailing : .leading).combined(with: .opacity),
                 removal: .move(edge: isForward ? .leading : .trailing).combined(with: .opacity)))
-            .clipped()
+            // Kept to its pane as it slides, but free to scroll on under the
+            // bars at its edges.
+            .mask { Rectangle().ignoresSafeArea() }
             .safeAreaInset(edge: .top, spacing: 0) { stepRail }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    if !message.isEmpty { messageBanner.transition(.move(edge: .bottom).combined(with: .opacity)) }
-                    stepButtons
-                }
+                if !message.isEmpty { messageBanner.transition(.move(edge: .bottom).combined(with: .opacity)) }
             }
-            .navigationTitle(draft.value("identity.title").text.isEmpty ? String(localized: "New experience") : draft.value("identity.title").text)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Preview", systemImage: "iphone") { isPreviewing = true }
-                }
-            }
-            .sheet(isPresented: $isPreviewing) { preview }
-            .sheet(isPresented: $isAdding) { library }
-            .disabled(isSaving)
-            .overlay { if isSaving { savingBadge } }
-            .animation(.snappy, value: isSaving)
-            .animation(.snappy, value: message)
-            .sensoryFeedback(.selection, trigger: step)
-            .sensoryFeedback(.success, trigger: saves)
-            .sensoryFeedback(.warning, trigger: refusals)
-            .onChange(of: steps) { _, steps in
-                if !steps.contains(step) { step = .sections }
-            }
+            // The form's ground runs on under the bars, its rows stay clear.
+            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+    }
+
+    /// The guest page as the author edits it, opened on this step's section.
+    private var canvas: some View {
+        DesignerCanvas(
+            experience: GuestExperience(composition: draft.composition, uuid: draft.uuid, canEdit: true),
+            focus: focus,
+            title: shortTitle(step),
+            symbol: stepSymbol(step),
+            onPage: { id in
+                // The home screen is every step that isn't a section's.
+                guard !id.isEmpty, steps.contains(.block(id)) else { return }
+                go(to: .block(id))
+            },
+            expand: { isPreviewing = true })
+    }
+
+    /// The section this step is about, as a link's fragment.
+    private var focus: String {
+        if case .block(let id) = step { draft.composition.block(id: id)?.anchor ?? "" } else { "" }
+    }
+
+    private func stepSymbol(_ step: DesignerStep) -> String {
+        switch step {
+        case .welcome: "hand.wave"
+        case .style: "paintpalette"
+        case .block(let id): symbol(id)
+        case .sections: "square.stack.3d.up"
+        case .review: "checkmark.seal"
+        }
     }
 
     // MARK: Steps
@@ -214,9 +313,9 @@ private struct DesignerEditor: View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Step \(stepIndex + 1) of \(steps.count)")
-                    .font(.caption.weight(.semibold)).foregroundStyle(.tint).textCase(.uppercase)
-                Text(title).font(.title2.bold())
-                if !summary.isEmpty { Text(summary).font(.subheadline).foregroundStyle(.secondary) }
+                    .font(.app(.caption).weight(.semibold)).foregroundStyle(.tint).textCase(.uppercase)
+                Text(title).font(.app(.title2).bold())
+                if !summary.isEmpty { Text(summary).font(.app(.subheadline)).foregroundStyle(.secondary) }
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 0, trailing: 8))
@@ -456,10 +555,10 @@ private struct DesignerEditor: View {
                             Button { go(to: item) } label: {
                                 HStack(spacing: 6) {
                                     Text("\(index + 1)")
-                                        .font(.caption2.weight(.bold).monospacedDigit())
+                                        .font(.app(.caption2).weight(.bold).monospacedDigit())
                                         .frame(width: 18, height: 18)
                                         .background(isCurrent ? AnyShapeStyle(.white.opacity(0.25)) : AnyShapeStyle(.fill.secondary), in: Circle())
-                                    Text(shortTitle(item)).font(.subheadline.weight(isCurrent ? .semibold : .regular)).lineLimit(1)
+                                    Text(shortTitle(item)).font(.app(.subheadline).weight(isCurrent ? .semibold : .regular)).lineLimit(1)
                                 }
                                 .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 6)
                                 .foregroundStyle(isCurrent ? Color.white : .primary)
@@ -481,6 +580,9 @@ private struct DesignerEditor: View {
                 }
                 .onChange(of: step) { _, step in withAnimation(.smooth) { proxy.scrollTo(step, anchor: .center) } }
             }
+            // A scroll view runs on under the safe area; iPhone Duo's
+            // vertical bar is there, and the chips must stop short of it.
+            .clipped()
             ProgressView(value: Double(stepIndex + 1), total: Double(max(steps.count, 1)))
                 .progressViewStyle(.linear)
                 .animation(.smooth, value: stepIndex)
@@ -488,51 +590,14 @@ private struct DesignerEditor: View {
         .background(.bar)
     }
 
-    private var stepButtons: some View {
-        HStack(spacing: 12) {
-            if stepIndex > 0 {
-                Button { go(to: steps[stepIndex - 1]) } label: {
-                    Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 22, height: 22)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel(Text("Back"))
-            }
-            Spacer()
-            if stepIndex + 1 < steps.count {
-                Button { go(to: steps[stepIndex + 1]) } label: {
-                    HStack(spacing: 6) {
-                        Text(shortTitle(steps[stepIndex + 1])).lineLimit(1)
-                        Image(systemName: "chevron.right")
-                    }
-                    .font(.body.weight(.semibold))
-                    .padding(.horizontal, 6)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-            } else {
-                Button { save() } label: {
-                    Text(draft.uuid.isEmpty ? "Create" : "Save").font(.body.weight(.semibold)).padding(.horizontal, 10)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-            }
-        }
-        .controlSize(.large)
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .background(.bar)
-        .animation(.snappy, value: step)
-    }
-
     private var messageBanner: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: messageIsSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(messageIsSuccess ? .green : .orange)
                 .symbolEffect(.bounce, value: message)
-            Text(message).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+            Text(message).font(.app(.footnote)).frame(maxWidth: .infinity, alignment: .leading)
             Button { message = "" } label: {
-                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                Image(systemName: "xmark").font(.app(.caption).weight(.bold)).foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Dismiss"))
@@ -546,7 +611,7 @@ private struct DesignerEditor: View {
     private var savingBadge: some View {
         VStack(spacing: 12) {
             ProgressView().controlSize(.large)
-            Text("Saving…").font(.subheadline.weight(.medium))
+            Text("Saving…").font(.app(.subheadline).weight(.medium))
         }
         .padding(28)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -556,13 +621,12 @@ private struct DesignerEditor: View {
     /// The guest page itself, from the document being edited, opened on the
     /// section this step is about.
     private var preview: some View {
-        let focus: String = if case .block(let id) = step { draft.composition.block(id: id)?.anchor ?? "" } else { "" }
-        return GuestExperienceView(
+        GuestExperienceView(
             experience: GuestExperience(composition: draft.composition, uuid: draft.uuid, canEdit: true),
             focus: focus)
             .overlay(alignment: .topTrailing) {
                 Button("Done") { isPreviewing = false }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 8)
                     .background(.regularMaterial, in: Capsule())
                     .padding(.trailing, 16).padding(.top, 10)
@@ -585,10 +649,10 @@ private struct DesignerEditor: View {
                     go(to: .block(id))
                 } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: Self.symbol(forKind: manifest.kind)).font(.title3).foregroundStyle(.tint).frame(width: 30)
+                        Image(systemName: Self.symbol(forKind: manifest.kind)).font(.app(.title3)).foregroundStyle(.tint).frame(width: 30)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(manifest.name).font(.headline).foregroundStyle(.primary)
-                            Text(manifest.summary).font(.subheadline).foregroundStyle(.secondary)
+                            Text(manifest.name).font(.app(.headline)).foregroundStyle(.primary)
+                            Text(manifest.summary).font(.app(.subheadline)).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -633,6 +697,127 @@ private struct DesignerEditor: View {
                 message = String(localized: "Couldn't save: \(error.localizedDescription)")
                 refusals += 1
             }
+        }
+    }
+}
+
+// MARK: - iPhone Duo
+
+/// The canvas and the form in an arrangement view, which keeps them either
+/// side of iPhone Duo's fold: side by side when it opens like a book, the
+/// canvas standing above the form when it folds like a laptop. The form docks
+/// on the side the system's vertical toolbar is on, so Back and Next sit
+/// beside what they move through.
+@available(iOS 27.1, *)
+private struct DockedStudio<Page: View, Inspector: View>: View {
+    let canvas: Page
+    let inspector: Inspector
+    @Environment(\.toolbarVerticalEdge) private var toolbarEdge
+
+    var body: some View {
+        let formLeads = toolbarEdge == .leading
+        ArrangementView {
+            if formLeads { inspector } else { canvas }
+        } secondary: {
+            if formLeads { canvas } else { inspector }
+        }
+        .arrangementViewStyle(.split)
+    }
+}
+
+/// Back, Next and the actions around them, in the system's bars — which
+/// iPhone Duo stands on their side along the edge of the display when it is
+/// closed or open flat, keeping the height for the form.
+private struct DesignerToolbar: ViewModifier {
+    let step: DesignerStep
+    let stepIndex: Int
+    let steps: [DesignerStep]
+    let isNew: Bool
+    let title: (DesignerStep) -> String
+    let go: (DesignerStep) -> Void
+    let save: () -> Void
+    let close: () -> Void
+    let preview: () -> Void
+    let add: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27.0, *) {
+            content.toolbar { prioritised }
+        } else {
+            content.toolbar { classic }
+        }
+    }
+
+    private var next: DesignerStep? { stepIndex + 1 < steps.count ? steps[stepIndex + 1] : nil }
+
+    private var back: some View {
+        Button("Back", systemImage: "chevron.backward") { go(steps[stepIndex - 1]) }
+            .disabled(stepIndex == 0)
+    }
+
+    private func forward(_ next: DesignerStep) -> some View {
+        Button { go(next) } label: {
+            Label(String(localized: "Next: \(title(next))"), systemImage: "chevron.forward")
+        }
+    }
+
+    private var create: some View {
+        Button(isNew ? String(localized: "Create") : String(localized: "Save"), systemImage: "checkmark", action: save)
+    }
+
+    private var closeItem: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: "xmark", action: close)
+        }
+    }
+
+    @ToolbarContentBuilder private var classic: some ToolbarContent {
+        closeItem
+        ToolbarItem(placement: .primaryAction) {
+            Button("Preview", systemImage: "iphone", action: preview)
+        }
+        ToolbarItemGroup(placement: .bottomBar) {
+            back
+            Spacer()
+            if let next { forward(next).buttonStyle(.borderedProminent) } else { create.buttonStyle(.borderedProminent) }
+        }
+    }
+
+    /// Navigation first and prominent actions after it, as the vertical bar
+    /// orders them; Next is the last to overflow, the library and the jump
+    /// to any step are always in the overflow menu.
+    @available(iOS 27.0, *)
+    @ToolbarContentBuilder private var prioritised: some ToolbarContent {
+        closeItem
+        if !isNew {
+            ToolbarItem(placement: .topBarPinnedTrailing) {
+                Button("Save", systemImage: "checkmark", action: save).buttonStyle(.glassProminent)
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button("Preview", systemImage: "iphone", action: preview)
+        }
+        .visibilityPriority(.low)
+        ToolbarItem(placement: .bottomBar) { back }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        ToolbarItem(placement: .bottomBar) {
+            if let next {
+                forward(next).buttonStyle(.glassProminent)
+            } else if isNew {
+                create.buttonStyle(.glassProminent)
+            }
+        }
+        .visibilityPriority(.high)
+        ToolbarOverflowMenu {
+            Button("Add a section", systemImage: "plus.square.on.square", action: add)
+            Picker(selection: Binding(get: { step }, set: go)) {
+                ForEach(Array(steps.enumerated()), id: \.element) { index, item in
+                    Text("\(index + 1). \(title(item))").tag(item)
+                }
+            } label: {
+                Label("Go to step", systemImage: "list.number")
+            }
+            .pickerStyle(.menu)
         }
     }
 }

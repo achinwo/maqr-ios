@@ -57,7 +57,7 @@ struct AppClipScreen: View {
                     .controlSize(.large)
                     .disabled(!store.canSubmit)
                     Text("Apple reviews every change. The code keeps working meanwhile.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 .padding()
                 .background(.bar)
@@ -90,7 +90,7 @@ struct AppClipCardPreview: View {
                 if let imageURL, let url = URL(string: imageURL) {
                     AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { ProgressView() }
                 } else {
-                    Text("Your banner goes here").font(.footnote).foregroundStyle(.secondary)
+                    Text("Your banner goes here").font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             }
             .aspectRatio(3 / 2, contentMode: .fit)
@@ -98,15 +98,15 @@ struct AppClipCardPreview: View {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.maqrAccent)
                     .frame(width: 44, height: 44)
-                    .overlay(Text(verbatim: "maQR").font(.caption2.weight(.bold)).foregroundStyle(.white))
+                    .overlay(Text(verbatim: "maQR").font(.app(.caption2).weight(.bold)).foregroundStyle(.white))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title.isEmpty ? String(localized: "Your title") : title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(subtitle.isEmpty ? String(localized: "Your subtitle") : subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                    Text("maQR · App Clip").font(.caption2).textCase(.uppercase).foregroundStyle(.tertiary).lineLimit(1)
+                    Text(title.isEmpty ? String(localized: "Your title") : title).font(.app(.subheadline).weight(.semibold)).lineLimit(1)
+                    Text(subtitle.isEmpty ? String(localized: "Your subtitle") : subtitle).font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1)
+                    Text("maQR · App Clip").font(.app(.caption2)).textCase(.uppercase).foregroundStyle(.tertiary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text(action)
-                    .font(.footnote.weight(.semibold))
+                    .font(.app(.footnote).weight(.semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 6)
                     .foregroundStyle(.white)
@@ -132,7 +132,7 @@ struct AppClipDetailsScreen: View {
         Form {
             Section {
                 Text("The two lines under the banner when someone scans the code. Keep them short — iOS truncates rather than wraps.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
             }
             if let failure = store.failure {
@@ -183,10 +183,10 @@ struct AppClipDetailsScreen: View {
     private func counted(_ label: LocalizedStringKey, text: Binding<String>, max: Int, over: Bool, prompt: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(label).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                Text(label).font(.app(.footnote).weight(.medium)).foregroundStyle(.secondary)
                 Spacer()
                 Text("\(text.wrappedValue.count) / \(max)")
-                    .font(.footnote.monospacedDigit())
+                    .font(.app(.footnote).monospacedDigit())
                     .foregroundStyle(over ? .red : .secondary)
                     .contentTransition(.numericText())
             }
@@ -216,11 +216,11 @@ struct AppClipBannerScreen: View {
                                 AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { ProgressView() }
                             } else {
                                 Label("No banner yet", systemImage: "photo.badge.plus")
-                                    .font(.footnote).foregroundStyle(.secondary)
+                                    .font(.app(.footnote)).foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                             Text("BANNER · \(bannerSize)")
-                                .font(.caption2.weight(.semibold))
+                                .font(.app(.caption2).weight(.semibold))
                                 .foregroundStyle(.white)
                                 .padding(10)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,7 +268,7 @@ struct AppClipBannerScreen: View {
                     .controlSize(.large)
                     .disabled(store.isBusy)
                     Text("A new banner goes back to Apple for review. The code keeps working meanwhile.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 .padding()
                 .background(.bar)
@@ -356,7 +356,7 @@ private struct TimelineRow: View {
             VStack(spacing: 0) {
                 Image(systemName: symbol)
                     .foregroundStyle(color)
-                    .font(.body.weight(.semibold))
+                    .font(.app(.body).weight(.semibold))
                     .symbolEffect(.pulse, isActive: step.state == .current)
                 if !isLast {
                     Rectangle().fill(.quaternary).frame(width: 2).frame(maxHeight: .infinity)
@@ -364,10 +364,10 @@ private struct TimelineRow: View {
             }
             .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(step.label).font(.subheadline.weight(.medium))
+                Text(step.label).font(.app(.subheadline).weight(.medium))
                     .foregroundStyle(step.state == .pending ? .secondary : .primary)
-                if let meta = step.meta { Text(meta).font(.footnote).foregroundStyle(.secondary) }
-                Text(verbatim: step.source).font(.caption2).textCase(.uppercase).foregroundStyle(.tertiary)
+                if let meta = step.meta { Text(meta).font(.app(.footnote)).foregroundStyle(.secondary) }
+                Text(verbatim: step.source).font(.app(.caption2)).textCase(.uppercase).foregroundStyle(.tertiary)
             }
             .padding(.bottom, isLast ? 0 : 14)
         }

@@ -8,6 +8,7 @@
 
 import MaqrDashboard
 import SwiftUI
+import UIKit
 
 extension Color {
     /// maQR blue — the brand accent, legible on both light and dark.
@@ -21,6 +22,87 @@ extension Color {
         } else {
             self = .clear
         }
+    }
+}
+
+extension Font {
+    /// The app's typeface: Bricolage Grotesque (SIL Open Font License,
+    /// Maqr/Fonts), its ink traps and warmth suiting invitations more than the
+    /// system's neutral face. Guest pages keep the typography their authors
+    /// chose; this is the app's own.
+    static let appFamily = "Bricolage Grotesque"
+
+    /// The app's typeface at a text style's size, growing with Dynamic Type
+    /// as that style does — a stand-in for `.headline`, `.footnote` and the rest.
+    static func app(_ style: Font.TextStyle) -> Font {
+        let font = Font.custom(appFamily, size: style.defaultSize, relativeTo: style)
+        return style == .headline ? font.weight(.semibold) : font
+    }
+}
+
+extension Font.TextStyle {
+    /// The point size the system gives the style at the default content size.
+    var defaultSize: CGFloat {
+        switch self {
+        case .largeTitle: 34
+        case .title: 28
+        case .title2: 22
+        case .title3: 20
+        case .headline, .body: 17
+        case .callout: 16
+        case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
+        case .caption2: 11
+        default: 17
+        }
+    }
+
+    /// The UIKit style that scales the same way, for bar titles.
+    var uiKit: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .callout: .callout
+        case .subheadline: .subheadline
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        default: .body
+        }
+    }
+}
+
+extension UIFont {
+    /// One face of the app's typeface at a text style's size, scaled for
+    /// Dynamic Type.
+    static func app(_ face: String, _ style: Font.TextStyle) -> UIFont {
+        let base = UIFont(name: "BricolageGrotesque-\(face)", size: style.defaultSize) ?? .preferredFont(forTextStyle: style.uiKit)
+        return UIFontMetrics(forTextStyle: style.uiKit).scaledFont(for: base)
+    }
+
+    /// Navigation bar and tab bar titles in the app's typeface. Called once,
+    /// as the app starts.
+    static func installAppTypeface() {
+        let bar = UINavigationBar.appearance()
+        bar.titleTextAttributes = [.font: UIFont.app("SemiBold", .headline)]
+        bar.largeTitleTextAttributes = [.font: UIFont.app("Bold", .largeTitle)]
+        UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont.app("Medium", .caption2)], for: .normal)
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: UIFont.app("Medium", .body)], for: .normal)
+        // A guest page in the designer's canvas looks as it does in the
+        // App Clip, bars and all.
+        let guest = UINavigationBar.appearance(whenContainedInInstancesOf: [GuestPageRoot.self])
+        guest.titleTextAttributes = [.font: UIFont.preferredFont(forTextStyle: .headline)]
+        guest.largeTitleTextAttributes = [.font: UIFont.preferredFont(forTextStyle: .largeTitle).withTraits(.traitBold)]
+    }
+}
+
+private extension UIFont {
+    func withTraits(_ traits: UIFontDescriptor.SymbolicTraits) -> UIFont {
+        fontDescriptor.withSymbolicTraits(traits).map { UIFont(descriptor: $0, size: 0) } ?? self
     }
 }
 
@@ -69,7 +151,7 @@ struct StatusBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
+            .font(.app(.caption2).weight(.semibold))
             .tracking(0.6)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
@@ -89,12 +171,12 @@ struct NoticeCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: symbol)
-                .font(.body.weight(.semibold))
+                .font(.app(.body).weight(.semibold))
                 .foregroundStyle(tint)
                 .symbolRenderingMode(.hierarchical)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
-                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                Text(title).font(.app(.subheadline).weight(.semibold))
+                if let message { Text(message).font(.app(.footnote)).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
         }
@@ -136,11 +218,11 @@ struct StatusStrip: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 StatusBadge(text: badge, tone: tone)
-                Text(line).font(.footnote).foregroundStyle(.secondary)
+                Text(line).font(.app(.footnote)).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
             if let source {
-                Text(verbatim: source).font(.caption2).tracking(0.6).foregroundStyle(.tertiary)
+                Text(verbatim: source).font(.app(.caption2)).tracking(0.6).foregroundStyle(.tertiary)
             }
         }
         .padding(12)
@@ -157,9 +239,9 @@ struct MeterView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(label).font(.subheadline.weight(.medium))
+                Text(label).font(.app(.subheadline).weight(.medium))
                 Spacer()
-                Text(value).font(.footnote).foregroundStyle(.secondary)
+                Text(value).font(.app(.footnote)).foregroundStyle(.secondary)
             }
             ProgressView(value: min(max(progress, 0), 1))
                 .tint(.maqrAccent)
@@ -234,7 +316,7 @@ struct SavedCopyNote: View {
         } icon: {
             Image(systemName: "icloud.slash")
         }
-        .font(.footnote)
+        .font(.app(.footnote))
         .foregroundStyle(.secondary)
     }
 }

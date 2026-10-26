@@ -38,16 +38,16 @@ struct DesignCard: View {
                 .frame(height: 112)
             VStack(alignment: .leading, spacing: 4) {
                 Text(design.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                     .lineLimit(2, reservesSpace: true)
                     .foregroundStyle(.primary)
                 Text(design.meta)
-                    .font(.caption)
+                    .font(.app(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Button(action: onRemix) {
                     Label("Remix this", systemImage: "wand.and.stars")
-                        .font(.caption.weight(.semibold))
+                        .font(.app(.caption).weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
@@ -77,16 +77,16 @@ struct MiniCard: View {
                 .frame(height: 118)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2, reservesSpace: true)
                 Text(meta)
-                    .font(.caption)
+                    .font(.app(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 if let action {
                     Button(action.label, action: action.run)
-                        .font(.caption.weight(.semibold))
+                        .font(.app(.caption).weight(.semibold))
                         .buttonStyle(.bordered)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
@@ -117,15 +117,15 @@ struct HeroCard: View {
                 HStack(spacing: 7) {
                     StatusBadge(text: experience.heroBadge, tone: .accent)
                     Text(experience.design.category)
-                        .font(.footnote)
+                        .font(.app(.footnote))
                         .foregroundStyle(.white.opacity(0.85))
                 }
                 Text(experience.design.title)
-                    .font(.title2.weight(.bold))
+                    .font(.app(.title2).weight(.bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                 Text([experience.date == nil ? nil : experience.when, experience.contents].compactMap { $0 }.joined(separator: " · "))
-                    .font(.footnote)
+                    .font(.app(.footnote))
                     .foregroundStyle(.white.opacity(0.85))
             }
             .padding(14)
@@ -147,7 +147,7 @@ struct LaunchButton: View {
             action()
         } label: {
             Label("Launch", systemImage: "play.fill")
-                .font(.subheadline.weight(.semibold))
+                .font(.app(.subheadline).weight(.semibold))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .foregroundStyle(.white)
@@ -183,10 +183,10 @@ struct QuickActions: View {
         Button { model.push(route) } label: {
             VStack(spacing: 7) {
                 Image(systemName: symbol)
-                    .font(.title3)
+                    .font(.app(.title3))
                     .symbolRenderingMode(.hierarchical)
                 Text(label)
-                    .font(.caption2.weight(.semibold))
+                    .font(.app(.caption2).weight(.semibold))
             }
             .foregroundStyle(.tint)
             .frame(maxWidth: .infinity)
@@ -206,7 +206,7 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(.medium))
+                .font(.app(.subheadline).weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
                 .foregroundStyle(isSelected ? Color.white : Color.primary)

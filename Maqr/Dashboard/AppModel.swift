@@ -45,10 +45,13 @@ enum DesignerRequest: Identifiable {
     /// A copy of the experience the uuid names.
     case remix(uuid: String)
     case edit(uuid: String)
+    /// A new experience from the template the code names, its picker skipped.
+    case template(code: String)
 
     var id: String {
         switch self {
         case .new: return "new"
+        case .template(let code): return "template-\(code)"
         case .remix(let uuid): return "remix-\(uuid)"
         case .edit(let uuid): return "edit-\(uuid)"
         }

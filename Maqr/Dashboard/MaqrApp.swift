@@ -15,6 +15,7 @@ struct MaqrApp: App {
     @State private var model: AppModel
 
     init() {
+        UIFont.installAppTypeface()
         #if DEBUG
         let isDebug = true
         #else
@@ -77,6 +78,15 @@ struct MaqrApp: App {
                     // that screen, for checking one without tapping to it.
                     if let link = UserDefaults.standard.string(forKey: "maqrOpen"), let url = URL(string: link) {
                         model.open(url)
+                    }
+                    // `-maqrDesigner wedding` opens the designer on that
+                    // template, `-maqrDesigner remix:demo-ada-theo` on a copy
+                    // of that experience — signed in or not, both are public.
+                    // `-maqrDesignerStep 7` then opens it on that step.
+                    if let seed = UserDefaults.standard.string(forKey: "maqrDesigner") {
+                        model.designer = seed.hasPrefix("remix:")
+                            ? .remix(uuid: String(seed.dropFirst("remix:".count)))
+                            : .template(code: seed)
                     }
                     #endif
                 }

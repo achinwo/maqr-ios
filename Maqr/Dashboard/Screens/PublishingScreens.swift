@@ -22,9 +22,9 @@ struct ReviewScreen: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Everything look right?").font(.title2.weight(.bold))
+                        Text("Everything look right?").font(.app(.title2).weight(.bold))
                         Text("This is what guests will find when they scan the code. Anything here can be changed later — nothing is set in stone by publishing it.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.app(.footnote)).foregroundStyle(.secondary)
                     }
                     .listRowBackground(Color.clear)
                 }
@@ -116,10 +116,10 @@ struct PublishScreen: View {
                 Section {
                     NoticeCard(title: lapsed.title, message: lapsed.detail, kind: .stop)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("What a guest sees when they scan").font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                        Text("What a guest sees when they scan").font(.app(.footnote).weight(.medium)).foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("This experience isn't published").font(.subheadline.weight(.semibold))
-                            Text("Ask whoever shared the code — it can be back in seconds.").font(.footnote).foregroundStyle(.secondary)
+                            Text("This experience isn't published").font(.app(.subheadline).weight(.semibold))
+                            Text("Ask whoever shared the code — it can be back in seconds.").font(.app(.footnote)).foregroundStyle(.secondary)
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,8 +131,8 @@ struct PublishScreen: View {
             }
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(store.offerTitle).font(.title2.weight(.bold))
-                    Text(store.offerDetail).font(.footnote).foregroundStyle(.secondary)
+                    Text(store.offerTitle).font(.app(.title2).weight(.bold))
+                    Text(store.offerDetail).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 .listRowBackground(Color.clear)
             }
@@ -228,7 +228,7 @@ struct PublishScreen: View {
                                          set: { on in Task { await store.setAutoRenew(on) } })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Auto-renew")
-                            Text(store.autoRenewValue).font(.footnote).foregroundStyle(.secondary)
+                            Text(store.autoRenewValue).font(.app(.footnote)).foregroundStyle(.secondary)
                         }
                     }
                     .disabled(store.isSavingAutoRenew)
@@ -250,7 +250,7 @@ struct PublishScreen: View {
                 VStack(spacing: 6) {
                     primary(renew) { model.push(.plans(view.experience.uuid)) }
                     if let term = store.term {
-                        Text("Or let it end on \(Formatting.date(term.expiresAt))").font(.footnote).foregroundStyle(.secondary)
+                        Text("Or let it end on \(Formatting.date(term.expiresAt))").font(.app(.footnote)).foregroundStyle(.secondary)
                     }
                 }
                 .padding()
@@ -288,26 +288,26 @@ struct PlanCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
+                    .font(.app(.title3))
                     .foregroundStyle(isSelected ? Color.maqrAccent : .secondary)
                     .contentTransition(.symbolEffect(.replace))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(plan.name).font(.subheadline.weight(.semibold))
-                    Text(plan.meta).font(.footnote).foregroundStyle(.secondary)
+                    Text(plan.name).font(.app(.subheadline).weight(.semibold))
+                    Text(plan.meta).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     if priceLoading && price == nil {
                         ProgressView().controlSize(.small)
                     } else {
-                        Text(price ?? plan.priceLabel).font(.headline)
+                        Text(price ?? plan.priceLabel).font(.app(.headline))
                     }
-                    Text(plan.period).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(plan.period).font(.app(.caption2).weight(.semibold)).foregroundStyle(.secondary)
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(plan.features, id: \.self) { feature in
-                    Label(feature, systemImage: "checkmark").font(.footnote).foregroundStyle(.secondary)
+                    Label(feature, systemImage: "checkmark").font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             }
         }
@@ -327,11 +327,11 @@ struct SaleBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "tag.fill")
-                .font(.body.weight(.semibold))
+                .font(.app(.body).weight(.semibold))
                 .foregroundStyle(Color.maqrAccent)
             VStack(alignment: .leading, spacing: 3) {
-                Text(headline).font(.subheadline.weight(.semibold))
-                Text(detail).font(.footnote).foregroundStyle(.secondary)
+                Text(headline).font(.app(.subheadline).weight(.semibold))
+                Text(detail).font(.app(.footnote)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -351,16 +351,16 @@ struct HeldPassesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Use a pass you already have").font(.subheadline.weight(.semibold))
+                Text("Use a pass you already have").font(.app(.subheadline).weight(.semibold))
                 Text("Redeemed with an App Store offer code and not used yet. Nothing more is charged.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
             }
             ForEach(passes.passes) { pass in
                 HStack(spacing: 12) {
                     Image(systemName: "ticket.fill").foregroundStyle(Color.maqrAccent)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(passes.name(of: pass)).font(.subheadline.weight(.semibold))
-                        Text(passes.detail(of: pass)).font(.footnote).foregroundStyle(.secondary)
+                        Text(passes.name(of: pass)).font(.app(.subheadline).weight(.semibold))
+                        Text(passes.detail(of: pass)).font(.app(.footnote)).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 8)
                     Button(passes.useLabel(for: pass)) {
@@ -404,8 +404,8 @@ struct PlansScreen: View {
         @Bindable var store = store
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(store.title).font(.title2.weight(.bold)).contentTransition(.opacity)
-                Text(store.detail).font(.footnote).foregroundStyle(.secondary)
+                Text(store.title).font(.app(.title2).weight(.bold)).contentTransition(.opacity)
+                Text(store.detail).font(.app(.footnote)).foregroundStyle(.secondary)
                 ForEach(store.sales) { sale in
                     SaleBanner(headline: sale.headline, detail: store.detail(for: sale))
                 }
@@ -474,7 +474,7 @@ struct PlansScreen: View {
                         redeemingCode = true
                     }
                 }
-                .font(.footnote)
+                .font(.app(.footnote))
                 .disabled(store.isRestoring || store.isBuying)
             }
             .padding()
@@ -508,12 +508,12 @@ struct PlansScreen: View {
     /// renews, and the terms and privacy policy.
     private var legal: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(store.disclosure).font(.caption).foregroundStyle(.secondary)
+            Text(store.disclosure).font(.app(.caption)).foregroundStyle(.secondary)
             HStack(spacing: 16) {
                 Link("Terms of Use", destination: model.dashboard.webURL("/joli_end_user_license_agreement.html"))
                 Link("Privacy Policy", destination: model.dashboard.webURL("/joli_privacy_policy.html"))
             }
-            .font(.caption)
+            .font(.app(.caption))
         }
         .padding(.top, 4)
     }
@@ -538,8 +538,8 @@ struct PublishedScreen: View {
                         .foregroundStyle(view.state.isLive ? Color.maqrLive : .secondary)
                         .symbolEffect(.bounce, value: view.state)
                     VStack(spacing: 6) {
-                        Text(store.receiptTitle).font(.title2.weight(.bold)).multilineTextAlignment(.center)
-                        Text(store.receiptDetail).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text(store.receiptTitle).font(.app(.title2).weight(.bold)).multilineTextAlignment(.center)
+                        Text(store.receiptDetail).font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     if let detail = store.experience.detail.value {
                         SavedCodeView(detail: detail).frame(width: 200, height: 200)
@@ -574,8 +574,8 @@ struct PublishedScreen: View {
 
     private func tile(_ value: String, _ label: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.headline)
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(value).font(.app(.headline))
+            Text(label).font(.app(.footnote)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -669,8 +669,8 @@ struct BillingScreen: View {
         Section {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(subscription.planName).font(.headline)
-                    Text(subscription.coversLine).font(.footnote).foregroundStyle(.secondary)
+                    Text(subscription.planName).font(.app(.headline))
+                    Text(subscription.coversLine).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 Spacer()
                 StatusBadge(text: subscription.autoRenew ? String(localized: "Active") : String(localized: "Ending"),
@@ -694,7 +694,7 @@ struct BillingScreen: View {
             NavigationLink(value: Route.publish(row.experience.uuid)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.experience.title)
-                    Text(row.billingValue).font(.footnote).foregroundStyle(.secondary)
+                    Text(row.billingValue).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             }
         }

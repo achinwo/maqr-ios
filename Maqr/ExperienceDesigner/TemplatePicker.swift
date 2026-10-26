@@ -23,7 +23,7 @@ struct TemplatePicker: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("What are you making?").font(.largeTitle.bold())
+                    Text("What are you making?").font(.app(.largeTitle).bold())
                     Text("Start from a template. Every section can be changed, hidden or added to as you go.")
                         .foregroundStyle(.secondary)
                 }
@@ -69,23 +69,23 @@ private struct TemplateCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: Self.symbol(template))
-                .font(.title2)
+                .font(.app(.title2))
                 .foregroundStyle(.white)
                 .frame(width: 52, height: 52)
                 .background(Self.tint(template).gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(template.name).font(.headline).foregroundStyle(.primary)
+                    Text(template.name).font(.app(.headline)).foregroundStyle(.primary)
                     if let badge = template.badge, !badge.isEmpty {
-                        Text(badge.uppercased()).font(.caption2.weight(.bold)).padding(.horizontal, 6).padding(.vertical, 2)
+                        Text(badge.uppercased()).font(.app(.caption2).weight(.bold)).padding(.horizontal, 6).padding(.vertical, 2)
                             .background(.tint.opacity(0.15), in: Capsule())
                     }
                 }
                 if let tagline = template.tagline, !tagline.isEmpty {
-                    Text(tagline).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    Text(tagline).font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 }
                 if let category = template.category, !category.isEmpty {
-                    Text(category).font(.caption).foregroundStyle(.tertiary)
+                    Text(category).font(.app(.caption)).foregroundStyle(.tertiary)
                 }
             }
             Spacer(minLength: 0)

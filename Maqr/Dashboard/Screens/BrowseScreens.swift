@@ -49,16 +49,16 @@ struct ExploreScreen: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let user = model.dashboard.session.user {
-                Text("Welcome back, \(user.displayName())").font(.headline)
+                Text("Welcome back, \(user.displayName())").font(.app(.headline))
                 Text("Tap Remix on any design to open your own copy in the designer.")
                     .foregroundStyle(.secondary)
             } else {
-                Text("Browse what people have made").font(.headline)
+                Text("Browse what people have made").font(.app(.headline))
                 Text("Tap Remix on any design to make it yours. No account needed to look.")
                     .foregroundStyle(.secondary)
             }
         }
-        .font(.subheadline)
+        .font(.app(.subheadline))
     }
 
     private var grid: some View {
@@ -112,8 +112,8 @@ private struct DesignPreview: View {
         VStack(alignment: .leading, spacing: 8) {
             ArtworkView(url: design.image, symbol: design.symbol).frame(height: 180)
             VStack(alignment: .leading, spacing: 4) {
-                Text(design.title).font(.headline)
-                Text(design.byline).font(.footnote).foregroundStyle(.secondary)
+                Text(design.title).font(.app(.headline))
+                Text(design.byline).font(.app(.footnote)).foregroundStyle(.secondary)
             }
             .padding([.horizontal, .bottom], 12)
         }
@@ -154,11 +154,11 @@ struct DesignDetailScreen: View {
                         .frame(height: 260)
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(design.kind).font(.title3.weight(.semibold))
-                        Text(design.byline).font(.footnote).foregroundStyle(.secondary)
+                        Text(design.kind).font(.app(.title3).weight(.semibold))
+                        Text(design.byline).font(.app(.footnote)).foregroundStyle(.secondary)
                     }
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("What's inside").font(.headline).padding(.bottom, 6)
+                        Text("What's inside").font(.app(.headline)).padding(.bottom, 6)
                         ForEach(design.inside, id: \.self) { row in
                             Label {
                                 Text(row).foregroundStyle(.secondary)
@@ -201,7 +201,7 @@ struct DesignDetailScreen: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            Text(action.note).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(action.note).font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding()
         .background(.bar)
@@ -250,7 +250,7 @@ struct HomeScreen: View {
                 section("Your designs", link: store.all.isEmpty ? nil : ("See all", .events))
                 if store.experiences.value != nil && store.all.isEmpty {
                     Text("Nothing here yet — anything you create shows up in this row.")
-                        .font(.subheadline)
+                        .font(.app(.subheadline))
                         .foregroundStyle(.secondary)
                 } else {
                     row(store.all.map { experience in
@@ -281,9 +281,9 @@ struct HomeScreen: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Hi \(model.dashboard.session.user?.displayName(fallback: "there") ?? "")")
-                    .font(.largeTitle.weight(.bold))
+                    .font(.app(.largeTitle).weight(.bold))
                 Text(store.liveLine)
-                    .font(.subheadline)
+                    .font(.app(.subheadline))
                     .foregroundStyle(.secondary)
                     .contentTransition(.numericText())
             }
@@ -297,11 +297,11 @@ struct HomeScreen: View {
         Button { model.selectTab(.create) } label: {
             HStack(spacing: 12) {
                 Image(systemName: "plus.circle.fill")
-                    .font(.title2)
+                    .font(.app(.title2))
                     .symbolEffect(.bounce, value: store.all.count)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Create a new experience").font(.subheadline.weight(.semibold))
-                    Text("Wedding, recipe box, brand, re-order…").font(.footnote).foregroundStyle(.secondary)
+                    Text("Create a new experience").font(.app(.subheadline).weight(.semibold))
+                    Text("Wedding, recipe box, brand, re-order…").font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 Spacer()
             }
@@ -317,13 +317,13 @@ struct HomeScreen: View {
 
     private func section(_ title: LocalizedStringKey, link: (LocalizedStringKey, Route?)?) -> some View {
         HStack {
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.app(.title3).weight(.semibold))
             Spacer()
             if let link {
                 Button(link.0) {
                     if let route = link.1 { model.push(route) } else { model.tab = .explore }
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.app(.subheadline).weight(.medium))
             }
         }
     }
@@ -452,9 +452,9 @@ private struct EventRow: View {
                 .frame(width: 56, height: 56)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(experience.design.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(experience.design.title).font(.app(.subheadline).weight(.semibold)).lineLimit(1)
                 Text([experience.when, experience.design.meta].joined(separator: " · "))
-                    .font(.footnote)
+                    .font(.app(.footnote))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }

@@ -26,28 +26,36 @@ struct GuestExperienceView: View {
     /// The section to open on: a link's `#slug`, or the designer's step.
     var focus: String = ""
     var table: Int?
+    /// Told the block id of each section the guest opens — a tile, a tab or
+    /// a chip — and "" back on the home screen. The designer's canvas uses it
+    /// to edit what the author points at.
+    var onPage: (String) -> Void = { _ in }
 
     @State private var services: GuestServices
 
-    init(experience: GuestExperience, connection: GuestConnection? = nil, focus: String = "", table: Int? = nil) {
+    init(experience: GuestExperience, connection: GuestConnection? = nil, focus: String = "", table: Int? = nil,
+         onPage: @escaping (String) -> Void = { _ in }) {
         self.experience = experience
         self.connection = connection
         self.focus = focus
         self.table = table
+        self.onPage = onPage
         _services = State(initialValue: GuestServices(connection: connection, table: table))
     }
 
     var body: some View {
         Group {
             if experience.isHub {
-                HubLayout(experience: experience, services: services, focus: focus)
+                HubLayout(experience: experience, services: services, focus: focus, onPage: onPage)
             } else if experience.isTabs {
-                TabsLayout(experience: experience, services: services, focus: focus)
+                TabsLayout(experience: experience, services: services, focus: focus, onPage: onPage)
             } else {
-                ScrollLayout(experience: experience, services: services, focus: focus)
+                ScrollLayout(experience: experience, services: services, focus: focus, onPage: onPage)
             }
         }
         .guestLook(experience.look)
+        // The page's typography is its author's, not the app around it.
+        .environment(\.font, nil)
         .task(id: experience.uuid) {
             connection?.record("scan")
             await services.stream.watch()
@@ -59,10 +67,15 @@ struct GuestExperienceView: View {
 
 /// A home screen of tiles, each pushing its section — what ewed.tsx's
 /// `HomeView` does, for any document laid out as a hub.
+///
+/// Opened out like a book — iPhone Duo's inner display held wide — the home
+/// screen is the left page and the section the right one, as Mail shows the
+/// list and the message: a split view, which keeps either side of the fold.
 private struct HubLayout: View {
     let experience: GuestExperience
     let services: GuestServices
     let focus: String
+    let onPage: (String) -> Void
 
     @State private var path: [String] = []
     /// The page last reported, so a link's page shown on appear is not
@@ -70,8 +83,29 @@ private struct HubLayout: View {
     @State private var reported: String?
     @Namespace private var zoom
     @Environment(\.guestPaint) private var paint
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
+        GeometryReader { proxy in
+            if horizontalSizeClass == .regular, proxy.size.width > proxy.size.height {
+                spread
+            } else {
+                stack
+            }
+        }
+        .sensoryFeedback(.selection, trigger: path)
+        .onAppear {
+            show(focus, animated: false)
+            report(path.last ?? "")
+        }
+        .onChange(of: path) { _, path in
+            report(path.last ?? "")
+            onPage(path.last ?? "")
+        }
+        .onChange(of: focus) { _, focus in show(focus, animated: true) }
+    }
+
+    private var stack: some View {
         NavigationStack(path: $path) {
             HubHome(experience: experience, services: services, zoom: zoom) { path.append($0.id) }
                 .navigationDestination(for: String.self) { id in
@@ -80,13 +114,32 @@ private struct HubLayout: View {
                     }
                 }
         }
-        .sensoryFeedback(.selection, trigger: path.count)
-        .onAppear {
-            show(focus, animated: false)
-            report(path.last ?? "")
+    }
+
+    /// The right page: the section opened, or the first tile's until one is
+    /// — shown, not opened, so nothing is counted for it.
+    private var shown: ComposedBlock? {
+        path.last.flatMap { experience.composition.block(id: $0) } ?? experience.tiles.first
+    }
+
+    private var spread: some View {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            HubHome(experience: experience, services: services, zoom: zoom, selected: shown?.id) { block in
+                withAnimation(.smooth) { path = [block.id] }
+            }
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            NavigationStack {
+                if let block = shown {
+                    page(block)
+                        .id(block.id)
+                        .transition(.opacity.combined(with: .offset(x: 24)))
+                } else {
+                    GuestBackdrop(look: experience.look)
+                }
+            }
         }
-        .onChange(of: path) { _, path in report(path.last ?? "") }
-        .onChange(of: focus) { _, focus in show(focus, animated: true) }
+        .navigationSplitViewStyle(.balanced)
     }
 
     private func report(_ id: String) {
@@ -131,6 +184,19 @@ private struct ZoomedIn: ViewModifier {
     }
 }
 
+/// A banner carried on, mirrored and blurred, under bars the system stands
+/// along the side of the display — iPhone Duo's — rather than stopping short
+/// of them.
+private struct UnderBars: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.backgroundExtensionEffect()
+        } else {
+            content
+        }
+    }
+}
+
 private struct ZoomSource: ViewModifier {
     let id: String
     let namespace: Namespace.ID
@@ -148,6 +214,8 @@ private struct HubHome: View {
     let experience: GuestExperience
     let services: GuestServices
     let zoom: Namespace.ID
+    /// The tile whose section is open beside the home screen, on a spread.
+    var selected: String? = nil
     let open: (ComposedBlock) -> Void
     @Environment(\.guestPaint) private var paint
 
@@ -226,6 +294,7 @@ private struct HubHome: View {
                 .offset(y: -pull)
         }
         .frame(height: 300)
+        .modifier(UnderBars())
         .overlay(alignment: .bottom) {
             if experience.logoURL != nil {
                 Portrait(url: experience.logoURL)
@@ -256,6 +325,12 @@ private struct HubHome: View {
                     .frame(maxWidth: .infinity, minHeight: 124)
                     .padding(.horizontal, 10)
                     .panel()
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(paint.primary, lineWidth: 2)
+                            .opacity(selected == block.id ? 1 : 0)
+                    }
+                    .animation(.smooth, value: selected)
                     .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 .buttonStyle(PressableStyle())
@@ -274,63 +349,96 @@ private struct ScrollLayout: View {
     let experience: GuestExperience
     let services: GuestServices
     let focus: String
+    let onPage: (String) -> Void
     @Environment(\.guestPaint) private var paint
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
-        let sections = experience.sections
-        let named = sections.filter { experience.registry.manifest($0.kind)?.isContent == false || !$0.title.isEmpty }
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 20) {
-                    identity
-
-                    if let notice = experience.notice { GuestNoticeCard(notice: notice).padding(.horizontal, 20) }
-                    if let live = services.stream.stream, !experience.streamID.isEmpty {
-                        StreamCard(stream: live, calendar: services.stream.calendarURL).padding(.horizontal, 20)
-                    }
-                    ForEach(experience.homeBlocks, id: \.id) { block in
-                        BlockView(block: block, experience: experience, services: services)
-                            .padding(16).panel().padding(.horizontal, 20)
-                    }
-
-                    if named.count > 1 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(named, id: \.id) { block in
-                                    Button {
-                                        withAnimation(.smooth) { proxy.scrollTo(block.id, anchor: .top) }
-                                        services.connection?.record("page", page: block.anchor)
-                                    } label: {
-                                        Label(experience.title(of: block), systemImage: block.symbol)
-                                            .font(.subheadline.weight(.semibold))
-                                    }
-                                    .buttonStyle(.bordered)
-                                    .buttonBorderShape(.capsule)
-                                }
+        GeometryReader { size in
+            ScrollViewReader { proxy in
+                // Opened out like a book, the cover is the left page and the
+                // sections run down the right; otherwise one long column.
+                Group {
+                    if horizontalSizeClass == .regular, size.size.width > size.size.height {
+                        BookSpread {
+                            ScrollView {
+                                VStack(spacing: 20) { cover }.padding(.bottom, 32)
                             }
-                            .padding(.horizontal, 20)
+                            .scrollIndicators(.hidden)
+                            .ignoresSafeArea(edges: .top)
+                            .background(GuestBackdrop(look: experience.look))
+                        } trailing: {
+                            ScrollView {
+                                VStack(spacing: 20) { contents(proxy) }.padding(.vertical, 24)
+                            }
+                            .scrollDismissesKeyboard(.interactively)
+                            .background(GuestBackdrop(look: experience.look))
                         }
-                    }
-
-                    ForEach(sections, id: \.id) { block in
-                        BlockView(block: block, experience: experience, services: services)
-                            .padding(18)
-                            .panel(cornerRadius: 24)
-                            .padding(.horizontal, 16)
-                            .id(block.id)
+                    } else {
+                        ScrollView {
+                            VStack(spacing: 20) {
+                                cover
+                                contents(proxy)
+                            }
+                            .padding(.bottom, 48)
+                        }
+                        .scrollDismissesKeyboard(.interactively)
+                        .ignoresSafeArea(edges: .top)
+                        .background(GuestBackdrop(look: experience.look))
                     }
                 }
-                .padding(.bottom, 48)
+                .onAppear {
+                    services.connection?.record("page", page: GuestLink.analyticsSlug(""))
+                    scroll(to: focus, proxy: proxy)
+                }
+                .onChange(of: focus) { _, focus in scroll(to: focus, proxy: proxy) }
             }
-            .scrollDismissesKeyboard(.interactively)
-            .ignoresSafeArea(edges: .top)
-            .background(GuestBackdrop(look: experience.look))
-            .onAppear {
-                services.connection?.record("page", page: GuestLink.analyticsSlug(""))
-                scroll(to: focus, proxy: proxy)
+        }
+    }
+
+    /// The identity and what is pinned under it.
+    @ViewBuilder private var cover: some View {
+        identity
+        if let notice = experience.notice { GuestNoticeCard(notice: notice).padding(.horizontal, 20) }
+        if let live = services.stream.stream, !experience.streamID.isEmpty {
+            StreamCard(stream: live, calendar: services.stream.calendarURL).padding(.horizontal, 20)
+        }
+        ForEach(experience.homeBlocks, id: \.id) { block in
+            BlockView(block: block, experience: experience, services: services)
+                .padding(16).panel().padding(.horizontal, 20)
+        }
+    }
+
+    /// The chips that scroll to each section, and the sections.
+    @ViewBuilder private func contents(_ proxy: ScrollViewProxy) -> some View {
+        let sections = experience.sections
+        let named = sections.filter { experience.registry.manifest($0.kind)?.isContent == false || !$0.title.isEmpty }
+        if named.count > 1 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(named, id: \.id) { block in
+                        Button {
+                            withAnimation(.smooth) { proxy.scrollTo(block.id, anchor: .top) }
+                            services.connection?.record("page", page: block.anchor)
+                            onPage(block.id)
+                        } label: {
+                            Label(experience.title(of: block), systemImage: block.symbol)
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                    }
+                }
+                .padding(.horizontal, 20)
             }
-            .onChange(of: focus) { _, focus in scroll(to: focus, proxy: proxy) }
+        }
+        ForEach(sections, id: \.id) { block in
+            BlockView(block: block, experience: experience, services: services)
+                .padding(18)
+                .panel(cornerRadius: 24)
+                .padding(.horizontal, 16)
+                .id(block.id)
         }
     }
 
@@ -357,6 +465,7 @@ private struct ScrollLayout: View {
             }
             .frame(height: 240)
             .clipped()
+            .modifier(UnderBars())
 
             if let logo = experience.logoURL {
                 GuestImage(url: logo, contentMode: .fit)
@@ -386,6 +495,25 @@ private struct ScrollLayout: View {
     }
 }
 
+/// Two pages of an open book, kept either side of iPhone Duo's fold where
+/// the system can do that.
+private struct BookSpread<Leading: View, Trailing: View>: View {
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        if #available(iOS 27.1, *) {
+            ArrangementView { leading } secondary: { trailing }
+                .arrangementViewStyle(.split.axes(.horizontal))
+        } else {
+            HStack(spacing: 0) {
+                leading
+                trailing
+            }
+        }
+    }
+}
+
 // MARK: - Tabs
 
 /// A welcome screen and one tab per section, in the system tab bar — the
@@ -396,6 +524,7 @@ private struct TabsLayout: View {
     let experience: GuestExperience
     let services: GuestServices
     let focus: String
+    let onPage: (String) -> Void
 
     /// The open tab: a block id, or empty for the welcome screen.
     @State private var selection = ""
@@ -427,7 +556,10 @@ private struct TabsLayout: View {
             show(focus)
             report(selection)
         }
-        .onChange(of: selection) { _, id in report(id) }
+        .onChange(of: selection) { _, id in
+            report(id)
+            onPage(id)
+        }
         .onChange(of: focus) { _, focus in withAnimation { show(focus) } }
     }
 
@@ -520,6 +652,7 @@ private struct TabsWelcome: View {
                     .frame(height: 233)
                     .frame(maxWidth: .infinity)
                     .clipped()
+                    .modifier(UnderBars())
                     .overlay(alignment: .bottom) {
                         if experience.logoURL != nil {
                             Portrait(url: experience.logoURL).offset(y: 64).reveal(delay: 0.15, distance: 10)

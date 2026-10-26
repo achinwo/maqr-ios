@@ -40,10 +40,10 @@ struct AnalyticsScreen: View {
                             }
                         }
                         if let note = store.averageNote {
-                            Text(note).font(.footnote).foregroundStyle(.secondary)
+                            Text(note).font(.app(.footnote)).foregroundStyle(.secondary)
                         }
                         chart(summary)
-                        Text("Most opened").font(.title3.weight(.semibold))
+                        Text("Most opened").font(.app(.title3).weight(.semibold))
                         if store.topPages.isEmpty {
                             Text("Nobody has opened a section yet. This fills in as guests move around the experience.")
                                 .foregroundStyle(.secondary)
@@ -58,7 +58,7 @@ struct AnalyticsScreen: View {
                         }
                         if summary.truncated {
                             Text("This range holds more activity than one summary reads, so these figures are a floor rather than a total.")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.app(.footnote)).foregroundStyle(.secondary)
                         }
                     }
                     .transition(.opacity)
@@ -92,7 +92,7 @@ struct AnalyticsScreen: View {
         let peak = summary.chart.values.max() ?? 0
         let labels = store.axisLabels
         return VStack(alignment: .leading, spacing: 10) {
-            Text(store.range.chartTitle).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            Text(store.range.chartTitle).font(.app(.subheadline).weight(.medium)).foregroundStyle(.secondary)
             Chart(Array(summary.chart.values.enumerated()), id: \.offset) { index, value in
                 BarMark(x: .value("Period", index), y: .value("Scans", value))
                     .foregroundStyle(value > 0 && value == peak ? Color.maqrAccent : Color.secondary.opacity(0.35))
@@ -124,10 +124,10 @@ private struct StatTile: View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: symbol).foregroundStyle(.tint).symbolRenderingMode(.hierarchical)
             Text(value)
-                .font(.title2.weight(.bold))
+                .font(.app(.title2).weight(.bold))
                 .contentTransition(.numericText())
                 .monospacedDigit()
-            Text(label).font(.footnote).foregroundStyle(.secondary)
+            Text(label).font(.app(.footnote)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -157,10 +157,10 @@ struct NotifyScreen: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(outcome.title, systemImage: "checkmark.circle.fill")
-                            .font(.headline)
+                            .font(.app(.headline))
                             .foregroundStyle(store.result?.sent ?? 0 > 0 ? Color.maqrLive : .secondary)
                             .symbolEffect(.bounce, value: store.result?.sent)
-                        Text(outcome.detail).font(.footnote).foregroundStyle(.secondary)
+                        Text(outcome.detail).font(.app(.footnote)).foregroundStyle(.secondary)
                         Button("Back to the experience") { model.popToRoot(); model.push(.experience(store.experience.id)) }
                             .buttonStyle(.bordered)
                             .padding(.top, 4)
@@ -195,12 +195,12 @@ struct NotifyScreen: View {
                             .overlay(Image(systemName: "qrcode").foregroundStyle(.white))
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                Text(store.previewTitle).font(.footnote.weight(.semibold)).lineLimit(1)
+                                Text(store.previewTitle).font(.app(.footnote).weight(.semibold)).lineLimit(1)
                                 Spacer()
-                                Text("now").font(.caption2).foregroundStyle(.secondary)
+                                Text("now").font(.app(.caption2)).foregroundStyle(.secondary)
                             }
                             Text(store.body.isEmpty ? Insights.placeholder : store.body)
-                                .font(.footnote)
+                                .font(.app(.footnote))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -223,7 +223,7 @@ struct NotifyScreen: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .disabled(!store.canSend)
-                    Text(store.resendNote).font(.footnote).foregroundStyle(.secondary)
+                    Text(store.resendNote).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
                 .padding()
                 .background(.bar)
@@ -242,13 +242,13 @@ struct NotifyScreen: View {
         if store.audience.isFirstLoad {
             HStack(spacing: 10) {
                 ProgressView()
-                Text("Counting who's here…").font(.subheadline.weight(.medium))
+                Text("Counting who's here…").font(.app(.subheadline).weight(.medium))
             }
         } else if let failure = store.audience.failure {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Couldn't check who's here").font(.subheadline.weight(.medium))
-                Text(failure.message).font(.footnote).foregroundStyle(.secondary)
-                Button("Try again") { Task { await store.load() } }.font(.footnote.weight(.medium))
+                Text("Couldn't check who's here").font(.app(.subheadline).weight(.medium))
+                Text(failure.message).font(.app(.footnote)).foregroundStyle(.secondary)
+                Button("Try again") { Task { await store.load() } }.font(.app(.footnote).weight(.medium))
             }
         } else if let audience = store.audience.value {
             let note = Insights.audienceNote(audience)
@@ -258,8 +258,8 @@ struct NotifyScreen: View {
                     .frame(width: 8, height: 8)
                     .padding(.top, 6)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(note.title).font(.subheadline.weight(.semibold))
-                    Text(note.detail).font(.footnote).foregroundStyle(.secondary)
+                    Text(note.title).font(.app(.subheadline).weight(.semibold))
+                    Text(note.detail).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             }
         }
@@ -347,7 +347,7 @@ struct PeopleScreen: View {
                 ForEach(MemberRole.allCases, id: \.self) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
-            Text(store.inviteRole.summary).font(.footnote).foregroundStyle(.secondary)
+            Text(store.inviteRole.summary).font(.app(.footnote)).foregroundStyle(.secondary)
             Button { Task { await store.invite() } } label: {
                 Text(store.inviteButtonLabel).frame(maxWidth: .infinity)
             }
@@ -358,7 +358,7 @@ struct PeopleScreen: View {
             }
             ForEach(store.inviteLines, id: \.email) { line in
                 (Text(line.email).fontWeight(.medium) + Text(verbatim: " — \(line.text)"))
-                    .font(.footnote)
+                    .font(.app(.footnote))
                     .foregroundStyle(.secondary)
             }
         } header: {
@@ -374,13 +374,13 @@ struct PeopleScreen: View {
             InitialAvatar(name: person.name, size: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(you ? String(localized: "\(person.name) (you)") : person.name).lineLimit(1)
-                if let email = person.email { Text(email).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                if let email = person.email { Text(email).font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1) }
             }
             Spacer()
             if store.busy.contains("member-\(person.userId)") {
                 ProgressView()
             } else {
-                Text(person.role.label).font(.footnote).foregroundStyle(.secondary)
+                Text(person.role.label).font(.app(.footnote)).foregroundStyle(.secondary)
             }
         }
         .swipeActions {
@@ -407,10 +407,10 @@ struct PeopleScreen: View {
             HStack {
                 Text(invitation.email).lineLimit(1)
                 Spacer()
-                Text("\(invitation.role.label) · invited").font(.footnote).foregroundStyle(.secondary)
+                Text("\(invitation.role.label) · invited").font(.app(.footnote)).foregroundStyle(.secondary)
             }
             if let note = store.note(for: invitation) {
-                Text(note).font(.footnote).foregroundStyle(.secondary)
+                Text(note).font(.app(.footnote)).foregroundStyle(.secondary)
             }
         }
         .swipeActions {
@@ -450,10 +450,10 @@ struct InvitationScreen: View {
                                    message: String(localized: "Nothing has been shared with you. If you change your mind, ask \(store.inviter) to invite you again."))
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("\(store.inviter) shared").font(.footnote).foregroundStyle(.secondary)
-                            Text(store.title).font(.title2.weight(.semibold))
+                            Text("\(store.inviter) shared").font(.app(.footnote)).foregroundStyle(.secondary)
+                            Text(store.title).font(.app(.title2).weight(.semibold))
                             Text("with you as \(store.role.role.withArticle). \(store.role.summary)")
-                                .font(.footnote).foregroundStyle(.secondary)
+                                .font(.app(.footnote)).foregroundStyle(.secondary)
                         }
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -474,7 +474,7 @@ struct InvitationScreen: View {
                             .disabled(store.isBusy)
                         if !model.isSignedIn {
                             Text("New to maQR? You can make a free account in the next step.")
-                                .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                                .font(.app(.footnote)).foregroundStyle(.secondary).frame(maxWidth: .infinity)
                         }
                     }
                 }

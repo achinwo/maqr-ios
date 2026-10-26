@@ -99,6 +99,8 @@ struct DashboardRoot: View {
         // view only inherits what is set outside its modifier.
         .environment(model)
         .environment(\.zoomNamespace, zoom)
+        // The app's typeface for every text without a font of its own.
+        .font(.app(.body))
     }
 }
 
@@ -117,6 +119,8 @@ private struct DesignerCover: View {
                 ExperienceDesignerView(host: host, seed: .remix(uuid: uuid), onSaved: saved)
             case .edit(let uuid):
                 ExperienceDesignerView(host: host, seed: .edit(uuid: uuid), onSaved: saved)
+            case .template(let code):
+                ExperienceDesignerView(host: host, seed: .template(code: code), onSaved: saved)
             }
         }
     }
@@ -144,7 +148,7 @@ private struct LaunchCover: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel(Text("Close"))
                 }
-                .font(.body.weight(.semibold))
+                .font(.app(.body).weight(.semibold))
                 .padding(.horizontal, 14).padding(.vertical, 9)
                 .background(.regularMaterial, in: Capsule())
                 .padding(.trailing, 16)
@@ -179,7 +183,7 @@ private struct OfflinePill: View {
     var body: some View {
         if !isOnline {
             Label("Offline", systemImage: "wifi.slash")
-                .font(.caption.weight(.semibold))
+                .font(.app(.caption).weight(.semibold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(.thinMaterial, in: Capsule())

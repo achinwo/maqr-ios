@@ -32,9 +32,9 @@ struct MeScreen: View {
                 HStack(spacing: 14) {
                     InitialAvatar(name: store.name, size: 56)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(store.name).font(.title3.weight(.bold)).lineLimit(1)
+                        Text(store.name).font(.app(.title3).weight(.bold)).lineLimit(1)
                         HStack(spacing: 6) {
-                            Text(store.email).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                            Text(store.email).font(.app(.footnote)).foregroundStyle(.secondary).lineLimit(1)
                             if let verified = store.isVerified {
                                 StatusBadge(text: verified ? String(localized: "Confirmed") : String(localized: "Unconfirmed"),
                                             tone: verified ? .live : .muted)
@@ -164,13 +164,13 @@ struct SignInSheet: View {
                             .font(.system(size: 44, weight: .semibold))
                             .foregroundStyle(.tint)
                             .symbolEffect(.bounce, value: store.stage == .choices)
-                        Text(store.title).font(.title2.weight(.bold))
-                        Text(store.subtitle).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text(store.title).font(.app(.title2).weight(.bold))
+                        Text(store.subtitle).font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     .padding(.top, 8)
 
                     if let note = store.note {
-                        Text(note).font(.footnote).foregroundStyle(.secondary)
+                        Text(note).font(.app(.footnote)).foregroundStyle(.secondary)
                     }
 
                     appleButton
@@ -185,15 +185,15 @@ struct SignInSheet: View {
                             Text("Already have an account?")
                             Button("Sign in") { withAnimation(.snappy) { store.stage = .signIn } }.fontWeight(.semibold)
                         }
-                        .font(.footnote)
+                        .font(.app(.footnote))
                         Text("Nothing is posted publicly until you choose to share it.")
-                            .font(.footnote).foregroundStyle(.tertiary)
+                            .font(.app(.footnote)).foregroundStyle(.tertiary)
                     } else {
                         emailForm
                     }
 
                     if let error = store.error {
-                        Text(error).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+                        Text(error).font(.app(.footnote)).foregroundStyle(.red).multilineTextAlignment(.center)
                             .transition(.opacity)
                     }
                 }
@@ -245,7 +245,7 @@ struct SignInSheet: View {
         return VStack(spacing: 12) {
             HStack {
                 Rectangle().fill(.separator).frame(height: 1)
-                Text("or").font(.footnote).foregroundStyle(.secondary)
+                Text("or").font(.app(.footnote)).foregroundStyle(.secondary)
                 Rectangle().fill(.separator).frame(height: 1)
             }
             VStack(spacing: 0) {
@@ -296,7 +296,7 @@ struct SignInSheet: View {
                 Text(store.switchPrompt)
                 Button(store.switchAction) { withAnimation(.snappy) { store.switchMode() } }.fontWeight(.semibold)
             }
-            .font(.footnote)
+            .font(.app(.footnote))
         }
         .onAppear { focus = store.isCreating ? .name : .email }
     }
@@ -413,9 +413,9 @@ struct DeleteAccountSheet: View {
                     Section {
                         VStack(spacing: 12) {
                             Image(systemName: "checkmark.circle.fill").font(.system(size: 48)).foregroundStyle(Color.maqrLive)
-                            Text("Your account is deleted").font(.title3.weight(.bold))
+                            Text("Your account is deleted").font(.app(.title3).weight(.bold))
                             Text("Everything you made has been removed and your codes no longer open anything. Thanks for trying maQR.")
-                                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                .font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical)

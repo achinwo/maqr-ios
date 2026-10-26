@@ -27,7 +27,7 @@ struct ExperienceHubScreen: View {
                     if detail.design.liveURL != nil {
                         Button { model.launch(detail.design) } label: {
                             Label("Launch experience", systemImage: "play.fill")
-                                .font(.headline)
+                                .font(.app(.headline))
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
@@ -144,7 +144,7 @@ struct ExperienceHubScreen: View {
                 .frame(width: 8, height: 8)
                 .symbolEffect(.pulse)
             Text(detail.experience.statusLine)
-                .font(.footnote.weight(.medium))
+                .font(.app(.footnote).weight(.medium))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
@@ -160,7 +160,7 @@ struct ExperienceHubScreen: View {
                     .frame(width: 84, height: 84)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text("Your QR code").font(.subheadline.weight(.semibold))
+                        Text("Your QR code").font(.app(.subheadline).weight(.semibold))
                         if experience.hasPendingCode {
                             Image(systemName: "arrow.triangle.2.circlepath.icloud")
                                 .foregroundStyle(.orange)
@@ -170,7 +170,7 @@ struct ExperienceHubScreen: View {
                     Text(detail.style.format == .appclip
                          ? "App Clip Code · iPhone. Tap to restyle, or swap to a QR any phone can read."
                          : "Standard QR · any phone. Tap to restyle, or swap to an App Clip Code.")
-                        .font(.footnote)
+                        .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -282,7 +282,7 @@ struct CodeDesignScreen: View {
                                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator))
                                     .overlay {
                                         if store.style.foreground == swatch.value {
-                                            Image(systemName: "checkmark").font(.headline).foregroundStyle(.white)
+                                            Image(systemName: "checkmark").font(.app(.headline)).foregroundStyle(.white)
                                                 .transition(.scale.combined(with: .opacity))
                                         }
                                     }
@@ -397,7 +397,7 @@ struct CodeDownloadScreen: View {
                     LabeledContent(store.detailRow.label, value: store.detailRow.value)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Links to").foregroundStyle(.secondary)
-                        Text(detail.url).font(.footnote).textSelection(.enabled)
+                        Text(detail.url).font(.app(.footnote)).textSelection(.enabled)
                     }
                 }
                 Section {
@@ -442,7 +442,7 @@ struct PrintTemplatesScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Ready to print").font(.title2.weight(.bold))
+                Text("Ready to print").font(.app(.title2).weight(.bold))
                 Text("Already filled in with your details, sections and QR code. Pick one and download a print-ready PDF — no design needed.")
                     .foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -458,7 +458,7 @@ struct PrintTemplatesScreen: View {
                     }
                 }
                 if let note = PrintTemplate.comingSoonNote {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                    Text(note).font(.app(.footnote)).foregroundStyle(.secondary)
                 }
             }
             .padding()
@@ -478,7 +478,7 @@ private struct TemplateCard: View {
                 Rectangle().fill(.fill.quaternary)
                 VStack(spacing: 5) {
                     Capsule().fill(.tertiary).frame(width: landscape ? 54 : 40, height: 4)
-                    Image(systemName: "qrcode").font(.title3)
+                    Image(systemName: "qrcode").font(.app(.title3))
                     Capsule().fill(.quaternary).frame(width: landscape ? 40 : 30, height: 3)
                 }
                 .frame(width: landscape ? 92 : 66, height: landscape ? 62 : 92)
@@ -488,9 +488,9 @@ private struct TemplateCard: View {
             }
             .frame(height: 120)
             VStack(alignment: .leading, spacing: 2) {
-                Text(template.name).font(.subheadline.weight(.semibold))
+                Text(template.name).font(.app(.subheadline).weight(.semibold))
                 Text(template.available ? template.sizeLabel : String(localized: "Coming soon"))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
             }
             .padding(10)
         }
@@ -522,7 +522,7 @@ struct PrintTemplateScreen: View {
                 }
                 Section {
                     Label("Layout is fixed. Your details and code are filled in automatically — nothing to design.", systemImage: "checkmark.shield")
-                        .font(.footnote)
+                        .font(.app(.footnote))
                         .foregroundStyle(.secondary)
                 }
                 Section {

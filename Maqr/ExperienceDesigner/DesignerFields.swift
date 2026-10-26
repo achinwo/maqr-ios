@@ -27,7 +27,7 @@ struct FieldRow: View {
         VStack(alignment: .leading, spacing: 6) {
             control
             if !field.hint.isEmpty {
-                Text(field.hint).font(.caption).foregroundStyle(.secondary)
+                Text(field.hint).font(.app(.caption)).foregroundStyle(.secondary)
             }
         }
         .padding(.vertical, 2)
@@ -83,7 +83,7 @@ struct FieldRow: View {
 
     private func labelled(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(field.label).font(.subheadline.weight(.medium))
+            Text(field.label).font(.app(.subheadline).weight(.medium))
             content()
         }
     }
@@ -153,7 +153,7 @@ struct CollectionEditor: View {
         let items = draft.items(blockId, collection: collection.path)
         Section {
             if items.isEmpty, !collection.emptyNote.isEmpty {
-                Text(collection.emptyNote).font(.subheadline).foregroundStyle(.secondary)
+                Text(collection.emptyNote).font(.app(.subheadline)).foregroundStyle(.secondary)
             }
             Button {
                 withAnimation(.snappy) { draft.addItem(blockId, collection: collection.path) }
@@ -209,7 +209,7 @@ struct ImageField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(label).font(.subheadline.weight(.medium))
+            Text(label).font(.app(.subheadline).weight(.medium))
             HStack(spacing: 12) {
                 Group {
                     if let address = URL(string: url), !url.isEmpty {
@@ -233,7 +233,7 @@ struct ImageField: View {
                 .buttonStyle(.borderless)
                 if isUploading { ProgressView() }
             }
-            if let failure { Text(failure).font(.caption).foregroundStyle(.red) }
+            if let failure { Text(failure).font(.app(.caption)).foregroundStyle(.red) }
         }
         .onChange(of: pick) { _, item in
             guard let item else { return }
@@ -347,7 +347,7 @@ struct RichTextEditorField: View {
         ).flatMap { $0 }
 
         VStack(alignment: .leading, spacing: 10) {
-            Text(label).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            Text(label).font(.app(.subheadline).weight(.medium)).foregroundStyle(.secondary)
 
             TextField(placeholder, text: text, axis: isMultiline ? .vertical : .horizontal)
                 .lineLimit(isMultiline ? 3...8 : 1...1)
@@ -380,7 +380,7 @@ struct RichTextEditorField: View {
             }
             HStack(spacing: 8) {
                 Image(systemName: "shadow")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 group(buttons.filter { RichTextPart($0) == .shadow })
@@ -413,9 +413,9 @@ struct RichTextEditorField: View {
             HStack(spacing: 6) {
                 Image(systemName: "textformat")
                 Text(button.label).lineLimit(1).richTextFamily(format.wrappedValue.font)
-                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.app(.caption2).weight(.bold)).foregroundStyle(.tertiary)
             }
-            .font(.subheadline.weight(.medium))
+            .font(.app(.subheadline).weight(.medium))
             .padding(.horizontal, 12)
             .frame(height: 34)
             .foregroundStyle(button.isOn ? Color.accentColor : .primary)
@@ -449,7 +449,7 @@ struct RichTextEditorField: View {
                     Text(button.label).monospacedDigit()
                 }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.app(.subheadline).weight(.semibold))
             .frame(minWidth: 32, minHeight: 30)
             .padding(.horizontal, part == .size ? 4 : 0)
             .foregroundStyle(button.isOn ? Color.white : .primary)
