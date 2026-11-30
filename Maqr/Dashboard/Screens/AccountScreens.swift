@@ -20,6 +20,8 @@ struct MeScreen: View {
     @State private var deleting = false
     @State private var confirmingSignOut = false
     @State private var confirmingDemoReset = false
+    /// Replies waiting in Help & support, for the row's badge.
+    @State private var supportUnread = 0
 
     init(dashboard: Dashboard) {
         _store = State(initialValue: AccountStore(dashboard: dashboard))
@@ -73,6 +75,15 @@ struct MeScreen: View {
                     LabeledContent { Text("Browse everything") } label: { Label("Explore", systemImage: "safari") }
                 }
                 .foregroundStyle(.primary)
+            }
+
+            Section {
+                NavigationLink(value: Route.support) {
+                    Label("Help & support", systemImage: "questionmark.bubble")
+                }
+                .badge(supportUnread)
+            } footer: {
+                Text("Questions, problems or ideas — a real person replies, here and by email.")
             }
 
             if store.canResetDemo {
@@ -132,7 +143,31 @@ struct MeScreen: View {
         .task {
             async let account: Void = store.load()
             async let experiences: Void = mine.load()
+            async let unread = try? model.dashboard.client.supportUnread()
             _ = await (account, experiences)
+            supportUnread = await unread ?? 0
+        }
+    }
+}
+
+/// Help & support as a screen in the app's navigation — the shared views in
+/// Guest/SupportViews.swift, pushing threads as `Route`s.
+struct SupportScreen: View {
+    @Environment(AppModel.self) private var model
+    @State private var mine: MyExperiencesStore?
+
+    var body: some View {
+        SupportHomeView(
+            client: model.dashboard.client,
+            signedIn: model.isSignedIn,
+            designs: (mine?.experiences.value ?? []).map { SupportDesignOption(id: $0.design.id, title: $0.design.title) },
+            onOpen: { model.push(.supportThread($0)) },
+            onSent: SupportNotifications.requestAfterSending)
+        .task {
+            guard model.isSignedIn, mine == nil else { return }
+            let store = MyExperiencesStore(dashboard: model.dashboard)
+            mine = store
+            await store.load()
         }
     }
 }

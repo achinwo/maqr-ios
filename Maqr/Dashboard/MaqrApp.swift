@@ -9,9 +9,11 @@ import GuestExperience
 import MaqrDashboard
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 struct MaqrApp: App {
+    @UIApplicationDelegateAdaptor(AppPushDelegate.self) private var push
     @State private var model: AppModel
 
     init() {
@@ -66,6 +68,9 @@ struct MaqrApp: App {
         WindowGroup {
             DashboardRoot(model: model)
                 .task {
+                    // Push: support replies (lib/push.ts on the server). The
+                    // delegate holds a tap that launched the app until now.
+                    push.attach(client: model.dashboard.client) { [model] url in model.open(url) }
                     await adoptLegacySession()
                     // Purchases interrupted last time, or approved since.
                     purchases.startListening()
@@ -102,6 +107,68 @@ struct MaqrApp: App {
         UserDefaults.standard.removeObject(forKey: key)
         if await model.dashboard.session.adoptToken(token) {
             model.tab = .home
+        }
+    }
+}
+
+/// Remote notifications for the app — today, "maQR Support replied".
+///
+/// Permission is asked for only after somebody sends a support request
+/// (``SupportNotifications/requestAfterSending()``); once granted, every launch
+/// re-registers so the server always holds a current token (`POST /api/apn`).
+/// A tapped notification carries the thread's URL in `url`, opened through
+/// ``AppModel/open(_:)`` like any other link.
+final class AppPushDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    private var client: MaqrClient?
+    private var open: ((URL) -> Void)?
+    private var pending: URL?
+    private var token: String?
+
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        Task {
+            let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            if status == .authorized || status == .provisional { application.registerForRemoteNotifications() }
+        }
+        return true
+    }
+
+    func attach(client: MaqrClient, open: @escaping (URL) -> Void) {
+        self.client = client
+        self.open = open
+        if let token { upload(token) }
+        if let pending {
+            self.pending = nil
+            open(pending)
+        }
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+        self.token = token
+        upload(token)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
+        print("[AppPushDelegate] push registration failed: \(error)")
+    }
+
+    private func upload(_ token: String) {
+        guard let client else { return }
+        Task {
+            do { try await client.registerPushToken(token) } catch { print("[AppPushDelegate] could not register push token: \(error)") }
+        }
+    }
+
+    /// Shown as a banner even while the app is open — unless that thread is on screen, the polling will show it anyway.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let link = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: link) else { return }
+        await MainActor.run {
+            if let open { open(url) } else { pending = url }
         }
     }
 }

@@ -12,6 +12,7 @@
 		39A7344B1B12E0CF9FBAB7F6 /* MaqrClipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 957660812076AFF97C505C2B /* MaqrClipApp.swift */; };
 		46221C42F66DADBB16D000D1 /* GuestTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 920793163075A46400793E7B /* GuestTheme.swift */; };
 		47E611AA6D3288D9BF19EDD4 /* GuestLoaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9207931A3075A55200793E7B /* GuestLoaderView.swift */; };
+		D437440D1F3C1D47D056D3FD /* SupportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B9AD1E86A9CE7F192FADD3 /* SupportViews.swift */; };
 		5E3279AC8E699E79276524F4 /* GuestExperienceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 920793193075A54700793E7B /* GuestExperienceView.swift */; };
 		8295628BE9211EEA805FDF07 /* BricolageGrotesque-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0E48B2A8436ED312EF68EEA4 /* BricolageGrotesque-Medium.ttf */; };
 		86A4019F756A5D5D61E42A12 /* GuestExperience in Frameworks */ = {isa = PBXBuildFile; productRef = 6338212C3E157485904ABCD4 /* GuestExperience */; };
@@ -59,6 +60,7 @@
 		E4D0C3384E00718CEAFC96EB /* BricolageGrotesque-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 62B36B24023C3ACA2229067F /* BricolageGrotesque-Regular.ttf */; };
 		EAA59FD848A765513FB0CF15 /* BlockViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 920793173075A4ED00793E7B /* BlockViews.swift */; };
 		EDD2E43E33818C92E09E4762 /* GuestLoaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9207931A3075A55200793E7B /* GuestLoaderView.swift */; };
+		9DF537AA2C650D644A4F19B7 /* SupportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B9AD1E86A9CE7F192FADD3 /* SupportViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +129,7 @@
 		920793183075A51200793E7B /* GuestShareViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestShareViews.swift; sourceTree = "<group>"; };
 		920793193075A54700793E7B /* GuestExperienceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestExperienceView.swift; sourceTree = "<group>"; };
 		9207931A3075A55200793E7B /* GuestLoaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestLoaderView.swift; sourceTree = "<group>"; };
+		12B9AD1E86A9CE7F192FADD3 /* SupportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportViews.swift; sourceTree = "<group>"; };
 		921F6C3826BE9DF80061D236 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		9234320D23BFD2F700E24E96 /* NotificationCenter.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NotificationCenter.framework; path = System/Library/Frameworks/NotificationCenter.framework; sourceTree = SDKROOT; };
 		929BA5CB24C7925F00B11188 /* env.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = env.json; sourceTree = "<group>"; };
@@ -225,6 +228,7 @@
 				920793183075A51200793E7B /* GuestShareViews.swift */,
 				920793193075A54700793E7B /* GuestExperienceView.swift */,
 				9207931A3075A55200793E7B /* GuestLoaderView.swift */,
+				12B9AD1E86A9CE7F192FADD3 /* SupportViews.swift */,
 			);
 			path = Guest;
 			sourceTree = "<group>";
@@ -492,6 +496,7 @@
 				D341706E066F7F5D3F5DCB99 /* GuestShareViews.swift in Sources */,
 				5E3279AC8E699E79276524F4 /* GuestExperienceView.swift in Sources */,
 				47E611AA6D3288D9BF19EDD4 /* GuestLoaderView.swift in Sources */,
+				D437440D1F3C1D47D056D3FD /* SupportViews.swift in Sources */,
 				877E1FFE5F5BF77B1BE3BF4B /* StoreKitPurchases.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -505,6 +510,7 @@
 				B6F7C238F245DCC848947688 /* GuestShareViews.swift in Sources */,
 				18DB3B8A84C6E025CD1C7ABD /* GuestExperienceView.swift in Sources */,
 				EDD2E43E33818C92E09E4762 /* GuestLoaderView.swift in Sources */,
+				9DF537AA2C650D644A4F19B7 /* SupportViews.swift in Sources */,
 				39A7344B1B12E0CF9FBAB7F6 /* MaqrClipApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

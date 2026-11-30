@@ -18,6 +18,7 @@ struct MaqrClipApp: App {
     private let client: MaqrClient
     @State private var link: GuestLink?
     @State private var offersApp = false
+    @State private var gettingHelp = false
 
     init() {
         #if DEBUG
@@ -56,13 +57,14 @@ struct MaqrClipApp: App {
                 if let link {
                     GuestLoaderView(link: link, client: client).id(link)
                 } else {
-                    ClipWelcome { offersApp = true }
+                    ClipWelcome(getApp: { offersApp = true }, getHelp: { gettingHelp = true })
                 }
             }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                 if let url = activity.webpageURL { open(url) }
             }
             .onOpenURL(perform: open)
+            .sheet(isPresented: $gettingHelp) { SupportClipRoot(client: client) }
             .task { await delegate.registerForNotifications(client: client) }
             .appStoreOverlay(isPresented: $offersApp) {
                 SKOverlay.AppClipConfiguration(position: .bottom)
@@ -123,6 +125,7 @@ final class ClipDelegate: NSObject, UIApplicationDelegate {
 /// nothing a guest can see.
 private struct ClipWelcome: View {
     let getApp: () -> Void
+    let getHelp: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -131,6 +134,7 @@ private struct ClipWelcome: View {
             Text("Point your camera at a code on an invitation, a table or a box, and its page opens here.")
         } actions: {
             Button("Get the maQR app", action: getApp).buttonStyle(.borderedProminent)
+            Button("Get help", action: getHelp)
         }
         .tint(Color(guestHex: GuestPalette.gold))
     }

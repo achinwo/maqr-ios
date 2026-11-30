@@ -256,6 +256,10 @@ private struct RouteScreen: View {
             AppClipBannerScreen(store: appClip(id))
         case .appClipStatus(let id):
             AppClipStatusScreen(store: appClip(id))
+        case .support:
+            SupportScreen()
+        case .supportThread(let ref, let token):
+            SupportThreadView(client: dashboard.client, ref: ref, token: token)
         }
     }
 

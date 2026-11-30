@@ -12,11 +12,14 @@ import SwiftUI
 
 struct GuestLoaderView: View {
     let link: GuestLink
+    private let client: MaqrClient
     @State private var loader: GuestLoader
+    @State private var gettingHelp = false
     @Environment(\.openURL) private var openURL
 
     init(link: GuestLink, client: MaqrClient) {
         self.link = link
+        self.client = client
         _loader = State(initialValue: GuestLoader(client: client))
     }
 
@@ -38,6 +41,11 @@ struct GuestLoaderView: View {
                     Button("Try again") { Task { await loader.load(link) } }
                         .buttonStyle(.borderedProminent)
                     Button("Open on the web") { openURL(link.webURL(site: loader.site)) }
+                    // maQR support, with the page that failed attached (Guest/SupportViews.swift).
+                    Button("Get help") { gettingHelp = true }
+                }
+                .sheet(isPresented: $gettingHelp) {
+                    SupportClipRoot(client: client, experienceId: link.id, category: .guestPage)
                 }
             }
         }

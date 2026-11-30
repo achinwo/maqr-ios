@@ -33,6 +33,10 @@ enum Route: Hashable {
     case appClipCard(String)
     case appClipBanner(String)
     case appClipStatus(String)
+    /// Help & support (Guest/SupportViews.swift) — works signed in or out.
+    case support
+    /// One support conversation; the token is the emailed link's, for a ticket opened signed out.
+    case supportThread(String, token: String? = nil)
 }
 
 enum AppTab: Hashable {
@@ -188,6 +192,13 @@ final class AppModel {
         case "design" where parts.count > 1: go(.explore, [.design(parts[1])])
         case "remix" where parts.count > 1: go(.explore, [.design(parts[1])])
         case "invite" where parts.count > 1: go(isSignedIn ? .home : .explore, [.invitation(parts[1])])
+        case "support", "help":
+            // Help works signed out too, so it is never behind requireAccount.
+            let token = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "token" }?.value
+            var routes: [Route] = [.support]
+            if parts.count > 1, parts[1] != "new" { routes.append(.supportThread(parts[1].uppercased(), token: token)) }
+            go(isSignedIn ? .me : .explore, routes)
         case "events": requireAccount { go(.home, [.events]) }
         case "me": requireAccount { go(.me, []) }
         case "billing": requireAccount { go(.me, [.billing]) }
